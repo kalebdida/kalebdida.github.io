@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listening } from './functions/listening.mjs';
+import { listening, forgetLastTrack } from './functions/listening.mjs';
 
 const req = (origin = 'https://kalebdida.github.io') => new Request('https://x/listening', { headers: { Origin: origin } });
 
@@ -35,9 +35,10 @@ test('ListenBrainz: playing now wins, with the Spotify link and cover art', asyn
       additional_info: { origin_url: 'https://open.spotify.com/track/abc' },
       mbid_mapping: { caa_release_mbid: 'rel-1', caa_id: 42 } } }]);
   };
+  forgetLastTrack();
   const r = await listening(req(), { LISTENBRAINZ_USER: 'kal dida' }, upstream);
   assert.equal(r.status, 200);
-  assert.deepEqual(seen, ['/1/user/kal%20dida/playing-now']);
+  assert.deepEqual(seen.sort(), ['/1/user/kal%20dida/listens', '/1/user/kal%20dida/playing-now']);
   assert.deepEqual((await r.json()).track, { name: 'Song', artist: 'Artist', url: 'https://open.spotify.com/track/abc',
     image: 'https://coverartarchive.org/release/rel-1/42-250.jpg', playing: true, at: null });
 });
@@ -51,11 +52,13 @@ test('ListenBrainz: nothing playing falls back to the last listen', async () => 
 });
 
 test('ListenBrainz: no listens at all is a quiet empty answer', async () => {
+  forgetLastTrack();
   const body = await (await listening(req(), { LISTENBRAINZ_USER: 'kal' }, async () => lbReply([]))).json();
   assert.deepEqual(body, { ok: true, track: null });
 });
 
 test('ListenBrainz is used before Last.fm, and errors say which service failed', async () => {
+  forgetLastTrack();
   const upstream = async url => {
     assert.equal(url.host, 'api.listenbrainz.org');
     return new Response(JSON.stringify({ code: 404, error: 'Cannot find user: nobody' }), { status: 404 });
@@ -70,4 +73,33 @@ test('Last.fm Pro error is passed through plainly', async () => {
   const body = await (await listening(req(), { LASTFM_API_KEY: 'k', LASTFM_USER: 'u' }, upstream)).json();
   assert.equal(body.lastfmCode, 33);
   assert.equal(body.source, 'lastfm');
+});
+
+test('ListenBrainz: a slow moment shows the last track instead of an error', async () => {
+  forgetLastTrack();
+  const good = async url => url.pathname.endsWith('/playing-now') ? lbReply([]) :
+    lbReply([{ listened_at: 1796860000, track_metadata: { track_name: 'Kept', artist_name: 'Band', additional_info: {} } }]);
+  await listening(req(), { LISTENBRAINZ_USER: 'kal' }, good);
+  const slow = async () => { throw new DOMException('timed out', 'TimeoutError'); };
+  const r = await listening(req(), { LISTENBRAINZ_USER: 'kal' }, slow);
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.equal(body.stale, true);
+  assert.equal(body.track.name, 'Kept');
+  assert.equal(body.track.playing, false);
+});
+
+test('ListenBrainz: slow with nothing remembered is a clean 502', async () => {
+  forgetLastTrack();
+  const r = await listening(req(), { LISTENBRAINZ_USER: 'kal' }, async () => { throw new DOMException('timed out', 'TimeoutError'); });
+  assert.equal(r.status, 502);
+  assert.deepEqual(await r.json(), { ok: false, error: 'ListenBrainz unavailable' });
+});
+
+test('ListenBrainz requests say who is asking', async () => {
+  forgetLastTrack();
+  await listening(req(), { LISTENBRAINZ_USER: 'kal' }, async (url, init) => {
+    assert.match(init.headers['User-Agent'], /listening-pill/);
+    return lbReply([]);
+  });
 });

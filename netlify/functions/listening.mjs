@@ -9,24 +9,31 @@ export const config = {
 const ORIGIN = 'https://kalebdida.github.io';
 const LB = 'https://api.listenbrainz.org/1/user/';
 
-async function fromListenBrainz(user, requestUpstream) {
+// ListenBrainz asks clients to say who they are; a slow answer must not outlast Netlify's 10 s limit
+const LB_HEADERS = { Accept: 'application/json', 'User-Agent': 'kalebdida.github.io listening-pill/1.0' };
+let lastGood = null;      // the last track this warm instance saw, shown if ListenBrainz is slow
+
+async function fromListenBrainz(user, requestUpstream, timeoutMs = 7000) {
   const get = async path => {
-    const response = await requestUpstream(new URL(LB + encodeURIComponent(user) + path), { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' } });
+    const response = await requestUpstream(new URL(LB + encodeURIComponent(user) + path), { signal: AbortSignal.timeout(timeoutMs), headers: LB_HEADERS });
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}));
       return { failed: { error: 'ListenBrainz unavailable', status: response.status, message: typeof problem.error === 'string' ? problem.error.slice(0, 200) : null } };
     }
     return { listens: [].concat((await response.json())?.payload?.listens ?? []) };
   };
-  let playing = true;
-  let got = await get('/playing-now');
-  if (got.failed) return got;
-  if (!got.listens.length) {
-    playing = false;
-    got = await get('/listens?count=1');
-    if (got.failed) return got;
+  // ask for both at once: one slow wait instead of two in a row
+  const [now, recent] = await Promise.allSettled([get('/playing-now'), get('/listens?count=1')]);
+  const nowOk = now.status === 'fulfilled' && !now.value.failed;
+  let playing = false, listen = null;
+  if (nowOk && now.value.listens.length) { playing = true; listen = now.value.listens[0]; }
+  else if (recent.status === 'fulfilled' && !recent.value.failed) listen = recent.value.listens[0] ?? null;
+  else {
+    const failed = [now, recent].map(r => r.status === 'fulfilled' ? r.value.failed : null).find(Boolean);
+    if (lastGood) return { track: { ...lastGood, playing: false }, stale: true };
+    if (failed) return { failed };
+    throw new Error('ListenBrainz did not answer in time');
   }
-  const listen = got.listens[0];
   if (!listen) return { track: null };
   const meta = listen.track_metadata ?? {};
   const info = meta.additional_info ?? {};
@@ -35,17 +42,19 @@ async function fromListenBrainz(user, requestUpstream) {
   const url = [info.origin_url, spotify, map.recording_mbid && `https://musicbrainz.org/recording/${map.recording_mbid}`]
     .find(u => typeof u === 'string' && /^https:\/\//.test(u)) || `https://listenbrainz.org/user/${encodeURIComponent(user)}/`;
   const image = map.caa_release_mbid && map.caa_id ? `https://coverartarchive.org/release/${map.caa_release_mbid}/${map.caa_id}-250.jpg` : null;
-  return {
-    track: {
-      name: String(meta.track_name ?? ''),
-      artist: String(meta.artist_name ?? ''),
-      url,
-      image,
-      playing: playing || listen.playing_now === true,
-      at: listen.listened_at ? Number(listen.listened_at) * 1000 : null,
-    },
+  const track = {
+    name: String(meta.track_name ?? ''),
+    artist: String(meta.artist_name ?? ''),
+    url,
+    image,
+    playing: playing || listen.playing_now === true,
+    at: listen.listened_at ? Number(listen.listened_at) * 1000 : null,
   };
+  lastGood = track;
+  return { track };
 }
+
+export function forgetLastTrack() { lastGood = null; }   // for tests
 
 async function fromLastFm(key, user, requestUpstream) {
   const url = new URL('https://ws.audioscrobbler.com/2.0/');
@@ -89,7 +98,7 @@ export async function listening(request, env = process.env, requestUpstream = fe
   try {
     const result = lbUser ? await fromListenBrainz(lbUser, requestUpstream) : await fromLastFm(key, fmUser, requestUpstream);
     if (result.failed) return reply({ ok: false, source: lbUser ? 'listenbrainz' : 'lastfm', ...result.failed }, 502, 'no-store');
-    return reply({ ok: true, track: result.track });
+    return reply({ ok: true, track: result.track, ...(result.stale ? { stale: true } : {}) });
   } catch {
     return reply({ ok: false, error: lbUser ? 'ListenBrainz unavailable' : 'Last.fm unavailable' }, 502, 'no-store');
   }
