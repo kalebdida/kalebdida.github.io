@@ -1,6 +1,114 @@
 [
   {
     "id": "01",
+    "slug": "two-scripts-one-color",
+    "title": "Two Scripts, One Color",
+    "year": "2026",
+    "status": "Live",
+    "kind": "Experiment",
+    "summary": "An English vs Amharic Stroop experiment that runs in the browser: is reading equally automatic in both scripts?",
+    "whatItIs": "I read Amharic in Ge'ez script and English in Latin script. The Stroop effect shows that reading is so automatic it gets in the way of naming an ink color. This app lets any bilingual reader test whether that is equally true in both of their scripts, and I report my own results as a self-experiment.",
+    "built": [
+      "Congruent, incongruent and neutral trials for each script, 48 per script, with block order randomized and saved per person.",
+      "Frame-accurate timing: the word's onset is taken after it is painted, and responses use the input event's high-resolution timestamp.",
+      "Interference measured as incongruent minus neutral, with anticipations and timeouts dropped and errors counted separately.",
+      "Self-hosted Noto fonts, with Ethiopic text scaled so a fidel matches a Latin capital.",
+      "Colors from the Okabe–Ito palette, checked under simulated color blindness, with a warning for visitors.",
+      "A three.js double-helix intro where the two scripts are the two strands."
+    ],
+    "next": [
+      "Results from more bilingual readers"
+    ],
+    "stack": [
+      "JavaScript",
+      "Three.js",
+      "HTML",
+      "CSS"
+    ],
+    "role": "Designed and built it",
+    "links": [
+      {
+        "label": "Try it",
+        "href": "https://kalebdida.github.io/twosonec/"
+      },
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/kalebdida/twosonec"
+      }
+    ],
+    "homeSummary": "An English vs Amharic Stroop experiment in the browser.",
+    "photo": "/uploads/project-two-scripts-one-color.png",
+    "liveUrl": "https://kalebdida.github.io/twosonec/"
+  },
+  {
+    "id": "02",
+    "slug": "predict-first",
+    "title": "Predict First",
+    "year": "2026",
+    "status": "Live",
+    "kind": "Learning tool",
+    "summary": "A Python tool for beginners: you can't run the code until you predict what it prints, then it shows exactly where your guess and Python split.",
+    "whatItIs": "I teach Python at my school's coding club, and I kept seeing students follow an example on the board but not predict one on their own. Predict First makes the prediction step required, then shows where your mental model and the program first differ, and why.",
+    "built": [
+      "12 for-loop exercises, from range basics and off-by-one to nested loops.",
+      "Run stays locked until you commit to a prediction; the real output appears next to yours with the first differing line highlighted.",
+      "Step through a run line by line, with a table of every variable at the end of each loop trip.",
+      "Explanations by example instead of raw error messages, plus a one-value tweak to predict again.",
+      "The Loop Spiral: each run drawn as a 3D helix in three.js, with a Lite mode fallback.",
+      "Python runs in the browser with Pyodide. No accounts, nothing sent anywhere."
+    ],
+    "next": [
+      "Testing it with real beginners"
+    ],
+    "stack": [
+      "JavaScript",
+      "Python",
+      "Pyodide",
+      "Three.js"
+    ],
+    "role": "Designed and built it",
+    "links": [
+      {
+        "label": "Try it",
+        "href": "https://kalebdida.github.io/pythonlearn/"
+      },
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/kalebdida/pythonlearn"
+      }
+    ],
+    "homeSummary": "Predict what Python prints before you run it.",
+    "photo": "/uploads/project-predict-first.png",
+    "liveUrl": "https://kalebdida.github.io/pythonlearn/"
+  },
+  {
+    "id": "03",
+    "slug": "delivered",
+    "title": "DELIVERED",
+    "year": "2026",
+    "status": "Built, not public yet",
+    "kind": "Interactive scripture site",
+    "summary": "One website, three interactive rooms on deliverance, each built around a passage of scripture.",
+    "whatItIs": "A hub with three portals of light leads into three rooms: WRETCHED (Romans 7:15 to 8:2, delivered from yourself), UNDERNEATH (Deuteronomy 33:26-27, caught when everything falls) and GAIN (Philippians 1:12-25, even death becomes gain).",
+    "built": [
+      "A hub and three rooms, each its own interactive three.js scene.",
+      "Fully procedural: no 3D models, no textures, no audio files.",
+      "English and Amharic scripture."
+    ],
+    "next": [
+      "Publishing it"
+    ],
+    "stack": [
+      "TypeScript",
+      "Three.js"
+    ],
+    "role": "Made it",
+    "links": [],
+    "homeSummary": "Three interactive rooms on deliverance, in three.js.",
+    "photo": "/uploads/project-delivered.png"
+  },
+  {
+    "id": "04",
     "slug": "logbook",
     "title": "Logbook",
     "year": "2026",
@@ -38,7 +146,7 @@
     "photo": ""
   },
   {
-    "id": "02",
+    "id": "05",
     "slug": "thinkneuro",
     "title": "ThinkNeuro research",
     "year": "Grade 11",
@@ -57,7 +165,7 @@
     "photo": ""
   },
   {
-    "id": "03",
+    "id": "06",
     "slug": "obstacle-robot",
     "title": "Obstacle-avoidance robot",
     "year": "2023",
@@ -75,22 +183,28 @@
     "photo": ""
   },
   {
-    "id": "04",
+    "id": "07",
     "slug": "church-finder",
     "title": "Church Finder",
     "status": "Building",
     "kind": "Maps app",
-    "liveUrl": "https://church-finder-ghbi.onrender.com/",
-    "links": [
-      { "label": "Open live app", "href": "https://church-finder-ghbi.onrender.com/" },
-      { "label": "Source on GitHub", "href": "https://github.com/kalebdida/churchnearme" }
-    ],
     "summary": "Find the churches near you, starting with every church in Addis Ababa.",
     "whatItIs": "An app that shows nearby churches and every church in Addis Ababa. Addis first, then other cities.",
     "built": [
       "Early build in progress, made with AI coding agents (Claude and Codex) working on the same repo."
     ],
+    "links": [
+      {
+        "label": "Open live app",
+        "href": "https://church-finder-ghbi.onrender.com/"
+      },
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/kalebdida/churchnearme"
+      }
+    ],
     "homeSummary": "Finding nearby churches, starting in Addis Ababa.",
-    "photo": ""
+    "photo": "",
+    "liveUrl": "https://church-finder-ghbi.onrender.com/"
   }
 ]
