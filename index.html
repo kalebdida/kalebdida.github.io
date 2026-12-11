@@ -27,7 +27,21 @@
     <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       try { if (localStorage.getItem('kal-theme') === 'light') { document.documentElement.dataset.theme = 'light'; document.documentElement.classList.remove('dark'); } } catch {}
+      document.documentElement.classList.add('js');
     </script>
+    <style>
+      /* first paint while the app downloads: a quiet splash instead of the plain text version.
+         the text version stays in the page for search engines, screen readers and no-JavaScript visitors */
+      #boot { display: none; }
+      html.js #boot { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: #0a0a0c; color: #edeae3; transition: opacity 450ms ease; }
+      html.js[data-theme="light"] #boot { background: #f4f1e9; color: #171719; }
+      #boot span { font: 300 28px/1 Newsreader, Georgia, serif; letter-spacing: .01em; animation: boot-breathe 1.6s ease-in-out infinite alternate; }
+      #boot i { position: absolute; left: 50%; top: calc(50% + 30px); width: 64px; height: 1px; margin-left: -32px; background: currentColor; opacity: .25; transform-origin: left; animation: boot-line 1.8s ease-in-out infinite; }
+      #boot.is-done { opacity: 0; pointer-events: none; }
+      @keyframes boot-breathe { from { opacity: .45; } to { opacity: 1; } }
+      @keyframes boot-line { 0% { transform: scaleX(0); } 60% { transform: scaleX(1); opacity: .35; } 100% { transform: scaleX(1); opacity: 0; } }
+      html.js .prerender { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    </style>
 
     <script type="application/ld+json">
       {
@@ -47,6 +61,7 @@
   </head>
   <body class="bg-night text-bone antialiased">
     <!-- ctf_part_1 (base64): ZmxhZ3tzdGlsbF9jdXJpb3VzXw== -->
+    <div id="boot" aria-hidden="true"><span>Kal</span><i></i></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
