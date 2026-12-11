@@ -86,7 +86,7 @@
     "slug": "delivered",
     "title": "DELIVERED",
     "year": "2026",
-    "status": "Built, not public yet",
+    "status": "Live",
     "kind": "Interactive scripture site",
     "summary": "One website, three interactive rooms on deliverance, each built around a passage of scripture.",
     "whatItIs": "A hub with three portals of light leads into three rooms: WRETCHED (Romans 7:15 to 8:2, delivered from yourself), UNDERNEATH (Deuteronomy 33:26-27, caught when everything falls) and GAIN (Philippians 1:12-25, even death becomes gain).",
@@ -95,20 +95,63 @@
       "Fully procedural: no 3D models, no textures, no audio files.",
       "English and Amharic scripture."
     ],
-    "next": [
-      "Publishing it"
-    ],
+    "next": [],
     "stack": [
       "TypeScript",
       "Three.js"
     ],
     "role": "Made it",
-    "links": [],
+    "links": [
+      {
+        "label": "Enter the rooms",
+        "href": "https://kalebdida.github.io/delivered/"
+      }
+    ],
     "homeSummary": "Three interactive rooms on deliverance, in three.js.",
-    "photo": "/uploads/project-delivered.png"
+    "photo": "/uploads/project-delivered.png",
+    "liveUrl": "https://kalebdida.github.io/delivered/"
   },
   {
-    "id": "04",
+    "slug": "habesha-mom-ai",
+    "title": "Habesha Mom AI",
+    "year": "2026",
+    "status": "Built",
+    "kind": "AI persona",
+    "summary": "Confess something, get judged, eat something: an AI mom who code-switches between Amharic and English.",
+    "whatItIs": "Most AI assistants sound culturally from nowhere. Habesha Mom AI gives a model a persona every Ethiopian recognizes, the loving, dramatic mother, to show that persona design, code-switching and safety rules can make a general model feel local.",
+    "built": [
+      "Replies in Amharic-English code-switching, from Gemini returning structured JSON that drives the whole interface.",
+      "A disappointment meter from “Proud mom” to “SLIPPER INCOMING”, and a flying slipper with screen shake.",
+      "Amharic voice from Addis AI, an Ethiopian-built speech model, with browser speech as a fallback.",
+      "A son and daughter switch so she uses the right Amharic forms.",
+      "A three.js background that spins faster as she gets angrier.",
+      "Offline mom: 20+ hand-written replies, so the demo never breaks.",
+      "Safety rules: it roasts choices, never identity, and drops the comedy completely for a serious confession."
+    ],
+    "next": [
+      "Amharic offline replies",
+      "Afaan Oromoo and Tigrinya moms",
+      "A Telegram bot version"
+    ],
+    "stack": [
+      "JavaScript",
+      "Gemini API",
+      "Addis AI",
+      "Three.js"
+    ],
+    "role": "Designed and built it",
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/kalebdida/habeshamom"
+      }
+    ],
+    "homeSummary": "An AI mom who judges you in Amharic and English.",
+    "photo": "/uploads/project-habesha-mom.png",
+    "id": "04"
+  },
+  {
+    "id": "05",
     "slug": "logbook",
     "title": "Logbook",
     "year": "2026",
@@ -146,7 +189,7 @@
     "photo": ""
   },
   {
-    "id": "05",
+    "id": "06",
     "slug": "thinkneuro",
     "title": "ThinkNeuro research",
     "year": "Grade 11",
@@ -165,7 +208,7 @@
     "photo": ""
   },
   {
-    "id": "06",
+    "id": "07",
     "slug": "obstacle-robot",
     "title": "Obstacle-avoidance robot",
     "year": "2023",
@@ -183,7 +226,7 @@
     "photo": ""
   },
   {
-    "id": "07",
+    "id": "08",
     "slug": "church-finder",
     "title": "Church Finder",
     "status": "Building",
