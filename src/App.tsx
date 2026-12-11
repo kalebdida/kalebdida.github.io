@@ -367,11 +367,14 @@ export default function App() {
       lenis = new Lenis({ duration: 1.1, smoothWheel: true });
       const raf = (time: number) => {
         lenis?.raf(time);
+        // read the page once per frame, right after Lenis moves it, instead of on every scroll event
+        if (dirty) { dirty = false; update(); }
         rafId = requestAnimationFrame(raf);
       };
       rafId = requestAnimationFrame(raf);
     }
 
+    let dirty = true;
     let lastY = window.scrollY, lastScrollTime = performance.now(), skewTimer: number | undefined;
     // set the skew on the few headings that use it; a variable on <html> restyles the whole page every scroll
     let skewTargets: HTMLElement[] = [], skewNow = 0;
@@ -384,11 +387,17 @@ export default function App() {
     };
     // chapter tops are page coordinates, so measure them on resize only, never per scroll
     let tops: number[] = [];
+    let journeyTop = Infinity, journeyBottom = -Infinity, pageHeight = 1;
+    let milestones: HTMLElement[] = [];
     const measure = () => {
       tops = CHAPTERS.map((c) => {
         const el = document.getElementById(c.id);
         return el ? el.getBoundingClientRect().top + window.scrollY : Infinity;
       });
+      const journey = document.getElementById('journey');
+      if (journey) { const r = journey.getBoundingClientRect(); journeyTop = r.top + window.scrollY; journeyBottom = journeyTop + r.height; }
+      milestones = Array.from(journeyListRef.current?.querySelectorAll<HTMLElement>('li') ?? []);
+      pageHeight = document.documentElement.scrollHeight;
     };
     let measured = false;
     const update = () => {
@@ -399,8 +408,9 @@ export default function App() {
 
       // all layout reads first...
       let journeyDrift = -1, jp = -1, nearest = -1;
-      const milestones = route.page === 'home' ? Array.from(journeyListRef.current?.querySelectorAll('li') ?? []) : [];
-      if (route.page === 'home') {
+      // the journey effects only matter while that section is within a screen of the viewport
+      const nearJourney = route.page === 'home' && scrollY + vh * 2 > journeyTop && scrollY - vh < journeyBottom;
+      if (nearJourney) {
         const journey = document.getElementById('journey');
         if (journey) { const r = journey.getBoundingClientRect(); journeyDrift = Math.min(1, Math.max(0, (vh * 0.6 - r.top) / Math.max(1, r.height))); }
         const list = journeyListRef.current;
@@ -414,7 +424,7 @@ export default function App() {
           }
         }
       }
-      const max = Math.max(1, document.documentElement.scrollHeight - vh);
+      const max = Math.max(1, pageHeight - vh);
 
       // ...then writes, so the browser never lays out twice in one scroll
       if (!reduced) {
@@ -445,11 +455,16 @@ export default function App() {
     const sizeWatch = 'ResizeObserver' in window ? new ResizeObserver(() => { measured = false; }) : null;
     sizeWatch?.observe(document.body);
 
-    window.addEventListener('scroll', update, { passive: true });
+    // with Lenis the frame loop above runs update; without it (reduced motion), batch to one per frame here
+    const onScroll = () => {
+      dirty = true;
+      if (!lenis && !rafId) rafId = requestAnimationFrame(() => { rafId = 0; if (dirty) { dirty = false; update(); } });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     update();
     return () => {
-      window.removeEventListener('scroll', update);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       sizeWatch?.disconnect();
       cancelAnimationFrame(rafId);

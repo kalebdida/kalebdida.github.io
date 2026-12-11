@@ -769,7 +769,9 @@ html[data-theme='light'] .hero-portrait { opacity: .9; mix-blend-mode: multiply;
 }
 
 /* Creative motion stays small, predictable and tied to an action. */
-:root { --radius: 6px; --scroll-skew: 0deg; }
+/* not inherited, so changing it restyles only the heading, not every word inside it */
+@property --scroll-skew { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+:root { --radius: 6px; }
 [data-magnetic] { translate: var(--mag-x, 0px) var(--mag-y, 0px); transition: translate 450ms var(--ease-out), color 200ms; }
 .home-section h2, .contact-title, #hero h1, main > div > h1 { transform: skewY(var(--scroll-skew)); transition: transform 250ms var(--ease-out); transform-origin: left center; }
 .decode-label { display: inline-grid; }
