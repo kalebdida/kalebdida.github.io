@@ -22,14 +22,16 @@ export function NowListening({ relayUrl, className = '', compact = false }: { re
       fetch(`${relayUrl.replace(/\/$/, '')}/listening`, { credentials: 'omit' })
         .then(r => r.ok ? r.json() : null)
                 .then(data => {
-          if (!alive || !data?.ok) return;
+          if (!alive) return;
+          if (!data?.ok) { console.warn('[listening]', data?.configured === false ? 'not configured' : (data?.error ?? 'no answer')); return; }
+          if (!data.track) console.info('[listening] no recent track on record yet');
           const playing = Boolean(data.track?.playing);
           // tell the 3D scene, so the particles can pulse while music plays
           (window as unknown as { __kalListening?: boolean }).__kalListening = playing;
           window.dispatchEvent(new CustomEvent('kal:listening', { detail: playing }));
           if (data.track?.name) setTrack(data.track);
         })
-        .catch(() => {});
+        .catch(error => console.warn('[listening]', error instanceof Error ? error.message : error));
     };
     load();
     const timer = window.setInterval(load, 60000);
