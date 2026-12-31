@@ -909,13 +909,15 @@ main h1.t-title { transform: skewY(var(--scroll-skew)); transition: transform 25
 
 /* now listening (Last.fm) */
 .listening-card dd a { display: block; }
+.listening-title > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.listening-title:hover > span:first-child { color: rgb(var(--signal-rgb)); }
 .listening-bars { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 14px; }
 .listening-bars i { flex: 1; background: var(--color-signal, currentColor); border-radius: 1px; animation: listening-bar 900ms ease-in-out infinite alternate; }
 .listening-bars i:nth-child(2) { animation-delay: -300ms; }
 .listening-bars i:nth-child(3) { animation-delay: -600ms; }
 @keyframes listening-bar { from { height: 25%; } to { height: 100%; } }
 @media (prefers-reduced-motion: reduce) { .listening-bars i { animation: none; height: 60%; } }
-.listening-pill { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; min-width: 0; padding: .35rem .75rem; border: 1px solid var(--color-hair); border-radius: 999px; background: rgb(var(--raised-rgb) / .6); transition: border-color 300ms; align-self: flex-start; }
+.listening-pill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 100%; min-width: 0; padding: .35rem .75rem; border: 1px solid var(--color-hair); border-radius: 999px; background: rgb(var(--raised-rgb) / .6); transition: border-color 300ms; align-self: flex-start; }
 .listening-pill:hover { border-color: rgb(var(--signal-rgb) / .5); }
 
 /* dissolve mode (hold space): everything but the 3D world fades out */

@@ -40,7 +40,7 @@ export function NowListening({ relayUrl, className = '', compact = false }: { re
   if (compact) return <a href={track.url} target="_blank" rel="noopener noreferrer" className={`listening-pill t-meta ${className}`} title={`${track.playing ? 'Listening now' : 'Last played'}: ${track.name} by ${track.artist}`}>
     {track.playing ? <span className="listening-bars" aria-hidden="true"><i /><i /><i /></span> : <Music size={14} strokeWidth={1.5} aria-hidden="true" />}
     <span className="text-ash">{track.playing ? 'Listening to' : 'Last played'}</span>
-    <span className="text-bone truncate">{track.name}</span><span className="text-ash truncate">· {track.artist}</span>
+    <span className="text-bone">{track.name}</span><span className="text-ash">· {track.artist}</span>
   </a>;
   return <div className={`contact-card listening-card ${className}`}>
     <dt className="t-meta text-ash flex items-center gap-2">
@@ -49,8 +49,10 @@ export function NowListening({ relayUrl, className = '', compact = false }: { re
     </dt>
     <dd className="mt-2 flex items-center gap-3 min-w-0">
       {track.image && <img src={track.image} alt="" width={40} height={40} loading="lazy" className="w-10 h-10 rounded-[4px] object-cover shrink-0" />}
-      <a href={track.url} target="_blank" rel="noopener noreferrer" className="t-ui link min-w-0 truncate" title={`${track.name} by ${track.artist}`}>
-        {track.name} <span className="text-ash">· {track.artist}</span>
+      {/* the full title wraps onto a second line instead of being cut off with "..." */}
+      <a href={track.url} target="_blank" rel="noopener noreferrer" className="listening-title min-w-0" title={`${track.name} by ${track.artist}`}>
+        <span className="t-ui text-bone">{track.name}</span>
+        <span className="block t-meta text-ash mt-1">{track.artist}</span>
       </a>
     </dd>
   </div>;
