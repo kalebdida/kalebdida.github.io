@@ -94,12 +94,15 @@ export async function listening(request, env = process.env, requestUpstream = fe
 
   const lbUser = (env.LISTENBRAINZ_USER || '').trim();
   const key = env.LASTFM_API_KEY, fmUser = env.LASTFM_USER;
-  if (!lbUser && !(key && fmUser)) return reply({ ok: false, configured: false }, 200, 'no-store');
+  if (!lbUser && !(key && fmUser)) { console.log('[listening] not configured'); return reply({ ok: false, configured: false }, 200, 'no-store'); }
   try {
     const result = lbUser ? await fromListenBrainz(lbUser, requestUpstream) : await fromLastFm(key, fmUser, requestUpstream);
+    // one line per request in Netlify's function logs (no keys, just what happened)
+    console.log(`[listening] source=${lbUser ? 'listenbrainz' : 'lastfm'} ${result.failed ? `failed status=${result.failed.status} ${result.failed.message ?? result.failed.lastfmMessage ?? ''}` : result.track ? `track playing=${result.track.playing}` : 'no track on record'}`);
     if (result.failed) return reply({ ok: false, source: lbUser ? 'listenbrainz' : 'lastfm', ...result.failed }, 502, 'no-store');
     return reply({ ok: true, track: result.track, ...(result.stale ? { stale: true } : {}) });
-  } catch {
+  } catch (error) {
+    console.log(`[listening] source=${lbUser ? 'listenbrainz' : 'lastfm'} error ${error instanceof Error ? error.message : ''}`);
     return reply({ ok: false, error: lbUser ? 'ListenBrainz unavailable' : 'Last.fm unavailable' }, 502, 'no-store');
   }
 }
