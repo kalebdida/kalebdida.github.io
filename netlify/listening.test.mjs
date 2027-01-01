@@ -103,3 +103,15 @@ test('ListenBrainz requests say who is asking', async () => {
     return lbReply([]);
   });
 });
+
+test('ListenBrainz: a dropped connection is retried once', async () => {
+  forgetLastTrack();
+  const failed = new Set();
+  const upstream = async url => {
+    if (!failed.has(url.pathname)) { failed.add(url.pathname); throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } }); }
+    return url.pathname.endsWith('playing-now') ? lbReply([]) : lbReply([{ listened_at: 1796860000, track_metadata: { track_name: 'Second try', artist_name: 'Band', additional_info: {} } }]);
+  };
+  const r = await listening(req(), { LISTENBRAINZ_USER: 'kal' }, upstream);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).track.name, 'Second try');
+});

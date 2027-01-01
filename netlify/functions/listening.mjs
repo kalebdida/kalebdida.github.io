@@ -13,9 +13,20 @@ const LB = 'https://api.listenbrainz.org/1/user/';
 const LB_HEADERS = { Accept: 'application/json', 'User-Agent': 'kalebdida.github.io listening-pill/1.0' };
 let lastGood = null;      // the last track this warm instance saw, shown if ListenBrainz is slow
 
+// fetch hides the real cause one level down (ECONNRESET, ETIMEDOUT...)
+const why = error => [error?.name, error?.message, error?.cause?.code ?? error?.cause?.message].filter(Boolean).join(' ');
+
 async function fromListenBrainz(user, requestUpstream, timeoutMs = 7000) {
   const get = async path => {
-    const response = await requestUpstream(new URL(LB + encodeURIComponent(user) + path), { signal: AbortSignal.timeout(timeoutMs), headers: LB_HEADERS });
+    const ask = () => requestUpstream(new URL(LB + encodeURIComponent(user) + path), { signal: AbortSignal.timeout(timeoutMs), headers: LB_HEADERS });
+    // a dropped connection fails in well under a second, so there is time to try once more; a real timeout is not retried
+    const started = Date.now();
+    const response = await ask().catch(async error => {
+      if (Date.now() - started > 2500 || error?.name === 'TimeoutError') throw error;
+      console.log(`[listening] retrying ${path}: ${why(error)}`);
+      await new Promise(done => setTimeout(done, 250));
+      return ask();
+    });
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}));
       return { failed: { error: 'ListenBrainz unavailable', status: response.status, message: typeof problem.error === 'string' ? problem.error.slice(0, 200) : null } };
@@ -32,7 +43,7 @@ async function fromListenBrainz(user, requestUpstream, timeoutMs = 7000) {
     const failed = [now, recent].map(r => r.status === 'fulfilled' ? r.value.failed : null).find(Boolean);
     if (lastGood) return { track: { ...lastGood, playing: false }, stale: true };
     if (failed) return { failed };
-    throw new Error('ListenBrainz did not answer in time');
+    throw new Error([now, recent].map(r => why(r.reason)).join(' / '));
   }
   if (!listen) return { track: null };
   const meta = listen.track_metadata ?? {};
