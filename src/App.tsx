@@ -885,6 +885,7 @@ export default function App() {
                   Happy to talk about cognitive science, security, robotics, or whatever you’re building.
                 </p>
                 <dl className="contact-grid mt-12 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
+                  <NowListening relayUrl={SITE_DATA.contact.relayUrl} className="sm:col-span-2" />
                   {SITE_DATA.socials.map((soc, i) => (
                     <div key={soc.label} data-reveal="up" style={delay(200 + i * 60)} className="contact-card">
                       <dt className="t-meta text-ash flex items-center gap-2"><SocialIcon label={soc.label} />{soc.label}</dt>
@@ -895,7 +896,6 @@ export default function App() {
                     </div>
                   ))}
                   <VisitorCount relayUrl={SITE_DATA.contact.relayUrl} siteUrl={SITE_DATA.identity.url} />
-                  <NowListening relayUrl={SITE_DATA.contact.relayUrl} />
                 </dl>
                 <AnonymousNote relayUrl={SITE_DATA.contact.relayUrl} />
                 <PerceptionLab src={(photoManifest[SITE_DATA.identity.portraitDark]?.srcSet.split(', ')[1]?.split(' ')[0]) || SITE_DATA.identity.portraitDark} />

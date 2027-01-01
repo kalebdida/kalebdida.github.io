@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Music } from 'lucide-react';
-
-interface Track { name: string; artist: string; url: string; image: string | null; playing: boolean; at: number | null }
+import { PROFILE_URL, recallTrack, rememberTrack, whatIsPlaying, type Track } from '../utils/listening';
 
 function ago(at: number) {
   const minutes = Math.round((Date.now() - at) / 60000);
@@ -11,57 +10,55 @@ function ago(at: number) {
   return `${Math.round(hours / 24)} d ago`;
 }
 
-/** Live from Last.fm through the relay. Renders nothing until it has a real track. */
-export function NowListening({ relayUrl, className = '', compact = false }: { relayUrl: string; className?: string; compact?: boolean }) {
-  const [track, setTrack] = useState<Track | null>(null);
-  // kalebdida.github.io/?debug shows what happened instead of hiding the card (handy on a phone, with no console)
-  const debug = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
-  const [status, setStatus] = useState('starting');
+/** What Kal is playing. Always shows something: the live song, the last one seen, or a link to his profile. */
+export function NowListening({ relayUrl, className = '' }: { relayUrl: string; className?: string }) {
+  const [track, setTrack] = useState<Track | null>(recallTrack);
+  const [waiting, setWaiting] = useState(true);
+  // kalebdida.github.io/?debug prints what happened under the song (handy on a phone, with no console)
+  const [debug] = useState(() => new URLSearchParams(location.search).has('debug'));
+  const [status, setStatus] = useState('asking…');
   useEffect(() => {
-    if (!relayUrl || window.location.hostname !== 'kalebdida.github.io') { setStatus(`not on the live site (${window.location.hostname})`); return; }
-    let alive = true;
+    if (!relayUrl || window.location.hostname !== 'kalebdida.github.io') { setWaiting(false); setStatus('only runs on the live site'); return; }
+    const stop = new AbortController();
     const load = () => {
       if (document.hidden) return;
-      setStatus('asking the relay…');
       const started = Date.now();
-      fetch(`${relayUrl.replace(/\/$/, '')}/listening`, { credentials: 'omit' })
-        .then(r => { if (!r.ok) setStatus(`relay answered ${r.status}`); return r.ok ? r.json() : null; })
-                .then(data => {
-          if (!alive) return;
-          setStatus(!data ? 'no usable answer' : !data.ok ? `relay said: ${data.configured === false ? 'not configured' : data.error ?? 'failed'}` : data.track ? `found “${data.track.name}” in ${Date.now() - started} ms` : 'relay said: no song on record');
-          if (!data?.ok) { console.warn('[listening]', data?.configured === false ? 'not configured' : (data?.error ?? 'no answer')); return; }
-          if (!data.track) console.info('[listening] no recent track on record yet');
-          const playing = Boolean(data.track?.playing);
-          // tell the 3D scene, so the particles can pulse while music plays
-          (window as unknown as { __kalListening?: boolean }).__kalListening = playing;
-          window.dispatchEvent(new CustomEvent('kal:listening', { detail: playing }));
-          if (data.track?.name) setTrack(data.track);
-        })
-        .catch(error => { setStatus(`request blocked or failed: ${error instanceof Error ? error.message : error}`); console.warn('[listening]', error instanceof Error ? error.message : error); });
+      whatIsPlaying(relayUrl, stop.signal).then(({ track: next, via }) => {
+        if (stop.signal.aborted) return;
+        setStatus(`${next ? 'song' : 'no song on record'} via ${via} in ${Date.now() - started} ms`);
+        // tell the 3D scene, so the particles can pulse while music plays
+        (window as unknown as { __kalListening?: boolean }).__kalListening = Boolean(next?.playing);
+        window.dispatchEvent(new CustomEvent('kal:listening', { detail: Boolean(next?.playing) }));
+        if (next) { setTrack(next); rememberTrack(next); }
+      }).catch(error => {
+        if (stop.signal.aborted) return;
+        setStatus(`failed: ${error.message}`);
+        console.warn('[listening]', error.message);
+      }).finally(() => { if (!stop.signal.aborted) setWaiting(false); });
     };
     load();
     const timer = window.setInterval(load, 60000);
     document.addEventListener('visibilitychange', load);
-    return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', load); };
+    return () => { stop.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', load); };
   }, [relayUrl]);
-  if (!track) return debug ? <div className="contact-card"><dt className="t-meta text-ash">Song (debug)</dt><dd className="t-ui mt-2">{status}</dd></div> : null;
-  if (compact) return <a href={track.url} target="_blank" rel="noopener noreferrer" className={`listening-pill t-meta ${className}`} title={`${track.playing ? 'Listening now' : 'Last played'}: ${track.name} by ${track.artist}`}>
-    {track.playing ? <span className="listening-bars" aria-hidden="true"><i /><i /><i /></span> : <Music size={14} strokeWidth={1.5} aria-hidden="true" />}
-    <span className="text-ash">{track.playing ? 'Listening to' : 'Last played'}</span>
-    <span className="text-bone">{track.name}</span><span className="text-ash">· {track.artist}</span>
-  </a>;
+
+  const label = track ? (track.playing ? 'Listening now' : `Last played${track.at ? `, ${ago(track.at)}` : ''}`) : 'What I’m listening to';
   return <div className={`contact-card listening-card ${className}`}>
     <dt className="t-meta text-ash flex items-center gap-2">
-      {track.playing ? <span className="listening-bars" aria-hidden="true"><i /><i /><i /></span> : <Music size={19} strokeWidth={1.5} aria-hidden="true" />}
-      {track.playing ? 'Listening now' : `Last played${track.at ? `, ${ago(track.at)}` : ''}`}
+      {track?.playing ? <span className="listening-bars" aria-hidden="true"><i /><i /><i /></span> : <Music size={19} strokeWidth={1.5} aria-hidden="true" />}
+      {label}
     </dt>
     <dd className="mt-2 flex items-center gap-3 min-w-0">
-      {track.image && <img src={track.image} alt="" width={40} height={40} loading="lazy" className="w-10 h-10 rounded-[4px] object-cover shrink-0" />}
-      {/* the full title wraps onto a second line instead of being cut off with "..." */}
-      <a href={track.url} target="_blank" rel="noopener noreferrer" className="listening-title min-w-0" title={`${track.name} by ${track.artist}`}>
-        <span className="t-ui text-bone">{track.name}</span>
-        <span className="block t-meta text-ash mt-1">{track.artist}</span>
-      </a>
+      {track?.image && <img src={track.image} alt="" width={40} height={40} loading="lazy" className="w-10 h-10 rounded-[4px] object-cover shrink-0" onError={event => { event.currentTarget.style.display = 'none'; }} />}
+      {track
+        /* the full title wraps onto a second line instead of being cut off with "..." */
+        ? <a href={track.url} target="_blank" rel="noopener noreferrer" className="listening-title min-w-0" title={`${track.name} by ${track.artist}`}>
+            <span className="t-ui text-bone">{track.name}</span>
+            <span className="block t-meta text-ash mt-1">{track.artist}</span>
+          </a>
+        : waiting ? <span className="t-ui text-ash">Checking…</span>
+        : <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer" className="t-ui link">See it on Last.fm</a>}
     </dd>
+    {debug && <dd className="t-meta text-ash mt-3">{status}</dd>}
   </div>;
 }

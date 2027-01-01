@@ -1,12 +1,12 @@
-// TEMPORARY, requested by Kal: every minute, run the same logic as /listening and write what it
-// found to this function's log. Reads only, prints no keys. Delete once the song card works.
-import { listening } from './listening.mjs';
-
+// TEMPORARY, requested by Kal: every minute, check the song feature and write the result to this
+// function's log. Reads only, prints no keys. Delete once the song card is confirmed.
 export const config = { schedule: '* * * * *' };
 
 export default async () => {
-  const set = name => (process.env[name] ? 'set' : 'missing');
-  const response = await listening(new Request('https://regal-crostata-c1ad29.netlify.app/listening', { headers: { Origin: 'https://kalebdida.github.io' } }));
-  const body = await response.text();
-  console.log(`[listening-check] LISTENBRAINZ_USER=${set('LISTENBRAINZ_USER')} LASTFM_API_KEY=${set('LASTFM_API_KEY')} LASTFM_USER=${set('LASTFM_USER')} status=${response.status} body=${body.slice(0, 500)}`);
+  const user = 'kalebdida';
+  const same = (process.env.LISTENBRAINZ_USER || '').trim().toLowerCase() === user;
+  // can a browser on the site ask ListenBrainz directly? (needs status 200 and an allow-origin header)
+  const response = await fetch(`https://api.listenbrainz.org/1/user/${user}/listens?count=1`, { headers: { Origin: 'https://kalebdida.github.io' }, signal: AbortSignal.timeout(8000) });
+  const listen = (await response.json())?.payload?.listens?.[0];
+  console.log(`[listening-check] user matches=${same} direct status=${response.status} allow-origin=${response.headers.get('access-control-allow-origin')} last="${listen?.track_metadata?.track_name}" at=${listen?.listened_at}`);
 };
